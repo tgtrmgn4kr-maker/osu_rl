@@ -41,7 +41,6 @@ class SharedObservation(ctypes.Structure):
     _pack_ = 1
     _fields_ = [
         ("PlayingState", ctypes.c_byte),
-        ("FrameID", ctypes.c_longlong),
         ("CurrentTime", ctypes.c_double),
         ("CursorRuntimeData", CursorRuntimeData),
         ("SliderRuntimeData", SliderRuntimeData),
@@ -68,6 +67,7 @@ class OsuObjectData(ctypes.Structure):
 class RewardEvent(ctypes.Structure):
     _pack_ = 1
     _fields_ = [
+        ("FrameID", ctypes.c_longlong),
         ("EventID", ctypes.c_longlong),
         ("ObjectID", ctypes.c_longlong),
         ("ObjectType", ctypes.c_int),
@@ -81,7 +81,6 @@ struct_size = (
     ctypes.sizeof(SharedObservation)
     + ctypes.sizeof(OsuObjectData) * 10
     + ctypes.sizeof(RewardEvent) * 10
-    + ctypes.sizeof(ctypes.c_byte)  # HitButton
 )
 
 reward_dict = {

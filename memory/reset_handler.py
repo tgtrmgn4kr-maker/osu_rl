@@ -8,12 +8,20 @@ from container.state_container import EpisodeEndReason, State
 class RequestStruct(ctypes.Structure):
     _pack_ = 1
     _fields_ = [
+        # When a new game is started, C# increment this variable by one
         ("episode_id", ctypes.c_int),
+
         ("state", ctypes.c_byte),
         ("end_reason", ctypes.c_byte),
+
+        # Python increment this variable by one
         ("restart_request_id", ctypes.c_int),
-        ("restart_ack_id", ctypes.c_int),
-        ("null_space", ctypes.c_byte),
+
+        # After received of the increment the restart_request_id, C# increment this variable by one and restart the game
+        ("restart_ack_id",ctypes.c_int),
+
+        # To verify if the first episode has started after the shared memory is created
+        ("null_space",ctypes.c_byte),
     ]
 
 
@@ -32,7 +40,6 @@ class ResetHandler:
             raise
 
         self.current_state = RequestStruct.from_buffer(self.shmem)
-
 
     @property
     def null_space(self) -> int:
@@ -71,9 +78,6 @@ class ResetHandler:
             == self.current_state.restart_ack_id
             == self.current_state.restart_request_id
         )
-
-    def easy(self) -> None:
-        self.shmem[RequestStruct.restart_request_id.offset] += 1
 
     def send_reset_request(self) -> None:
         assert self.current_state is not None

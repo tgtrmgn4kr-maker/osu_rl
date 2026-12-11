@@ -7,8 +7,8 @@ from actor import Actor
 from config import DEVICE, FILE, FILE_PATH, OBS_DIM
 from container.ring_buffer import TorchRingQueue
 from data_train.dataset import dataloader
-from test.obs_reader import OsuReader
-from test.action_writer import OsuWriter
+from memory.action_writer import OsuWriter
+from memory.obs_reader import OsuReader
 
 
 def main() -> None:

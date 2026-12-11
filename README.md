@@ -1,0 +1,1 @@
+Try to make an AI to play osu!

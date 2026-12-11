@@ -97,16 +97,12 @@ class TrackTarget:
     time_to_hit: float = -1.0
     distance: float = 0.0
 
-@dataclass(slots=True)
+
+@dataclass(slots=True, frozen=True)
 class TrackerRewardEvent:
     target_id: int = 0
     object_type: ObjectType = ObjectType.NONE
     hit_result: HitResult = HitResult.NONE
-
-    def reset(self):
-        self.target_id = 0
-        self.object_type = ObjectType.NONE
-        self.hit_result = HitResult.NONE
 
 
 @dataclass(slots=True)
@@ -145,6 +141,7 @@ class TargetTracker:
     def __init__(self, distance_coefficient: float = 0.1):
         self.alive_objects: dict[int, TargetId] = {}
         self.judged_objects: set[TargetId] = set()
+        self.collected_reward: set[TrackerRewardEvent] = set()
         self.last_distance: float | None = None
         self.target_phase = TargetPhase.WAITING_JUDGEMENT
         self.distance_coefficient = distance_coefficient
@@ -164,6 +161,9 @@ class TargetTracker:
         """
 
         judged_target = self.alive_objects.pop(reward.target_id, None)
+
+
+        self.collected_reward.add(reward)
 
         if judged_target is not None:
             self.judged_objects.add(judged_target)
@@ -186,7 +186,7 @@ class TargetTracker:
                 | ObjectType.SPINNER_TICK
                 | ObjectType.SPINNER_BONUS_TICK
             ):
-                ...  # I will implement it later
+                ...
 
         return True
 

@@ -1,6 +1,4 @@
 import ctypes
-import mmap
-import time
 from ctypes import Array
 
 import torch
@@ -27,38 +25,27 @@ from .target_tracker import (
     int_to_hitResult,
     int_to_object_type,
 )
+from .triple_buffer import HEADER_SIZE, TripleBuffer
 
 
 class OsuReader:
     def __init__(self) -> None:
-        try:
-            self.shmem = mmap.mmap(
-                -1, struct_size, tagname="osu_obs", access=mmap.ACCESS_WRITE
-            )
-        except FileNotFoundError:
-            time.sleep(0.001)
-            print("NotFound")
-            raise
-        self.data_start_offset = ctypes.sizeof(SharedObservation)
+
+        self.obs_offset = HEADER_SIZE
+        self.data_start_offset = ctypes.sizeof(SharedObservation) + self.obs_offset
         self.reward_start_offset = (
-            ctypes.sizeof(SharedObservation) + ctypes.sizeof(OsuObjectData) * 10
+            self.data_start_offset + ctypes.sizeof(OsuObjectData) * 10
         )
+
+        self.buffer = TripleBuffer("osu_obs", struct_size)
+
         self.data_array = OsuObjectData * 10
         self.reward_array = RewardEvent * 10
-
-        self.obs = SharedObservation.from_buffer(self.shmem)
-        self.data = self.data_array.from_buffer(self.shmem, self.data_start_offset)
-        self.rewards = self.reward_array.from_buffer(
-            self.shmem, self.reward_start_offset
-        )
 
         self.target_tracker = TargetTracker()
 
         self.last_frame_id: int | None = None
         self.last_frame_distance = 0
-
-        # Env condition
-        self.playing = 0
 
         self.tracker_slider_ball = TrackSliderBall()
         self.tracker_reward = TrackerRewardEvent()
@@ -127,25 +114,18 @@ class OsuReader:
         return obs, torch.tensor(reward, dtype=torch.float32, device=DEVICE)
 
     def get_obs(self) -> torch.Tensor:
-        """
-        Make sure that the observation is not None and the frame ID is not
-        the same as the last frame ID. If the frame ID is the same,
-        then wait for the next frame. Then return the observation.
-        """
 
-        self.playing = self.obs.PlayingState
+        frame_id, payload = self.buffer.read_latest()
+        while frame_id == -1:
+            frame_id, payload = self.buffer.read_latest()
 
-        # Waiting for read data of the next frame
-        while (
-            self.playing
-            and self.last_frame_id is not None
-            and self.obs.FrameID == self.last_frame_id
-        ):
-            time.sleep(0.001)
-            self.playing = int(self.obs.PlayingState)
+        self.last_frame_id = frame_id
+
+        self.obs = SharedObservation.from_buffer(payload, self.obs_offset)
+        self.data = self.data_array.from_buffer(payload, self.data_start_offset)
+        self.rewards = self.reward_array.from_buffer(payload, self.reward_start_offset)
 
         result = self.flatten_obs(self.obs, self.data)
-        self.last_frame_id = int(self.obs.FrameID)
 
         return result
 

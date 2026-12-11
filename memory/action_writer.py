@@ -1,7 +1,8 @@
 import ctypes
-import mmap
 
 import torch
+
+from .triple_buffer import TripleBuffer
 
 
 class Action(ctypes.Structure):
@@ -19,21 +20,20 @@ struct_size = ctypes.sizeof(Action)
 
 class OsuWriter:
     def __init__(self) -> None:
-        self.shmem = mmap.mmap(
-            -1, struct_size, tagname="osu_action", access=mmap.ACCESS_WRITE
-        )
         self.action = Action()
+        self.triple_buffer = TripleBuffer(
+            name="osu_action", payload_size=ctypes.sizeof(Action)
+        )
 
-    def write(self,action: torch.Tensor) -> None:
+    def write(self, action: torch.Tensor) -> None:
 
-        arr = action.detach().cpu().numpy()
+        arr = action.detach().cpu()
         self.action.CursorX = arr[0]
         self.action.CursorY = arr[1]
         self.action.K1 = 1 if arr[2] == 1.0 else 0
         self.action.K2 = 1 if arr[3] == 1.0 else 0
 
-        if self.shmem is not None:
-            self.shmem[:] = bytes(self.action)
+        self.triple_buffer.publish(bytes(self.action), 1)
 
     def close(self):
         if self.shmem is not None:

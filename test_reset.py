@@ -1,5 +1,5 @@
+from memory.reset_handler import ResetHandler
 from OsuEnv import Osu_Env
-from test.reset_handler import ResetHandler
 
 env = Osu_Env()
 reset_handler = ResetHandler()

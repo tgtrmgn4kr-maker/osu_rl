@@ -1,6 +1,6 @@
 import time
 
-from test.obs_reader import OsuReader
+from memory.obs_reader import OsuReader
 
 reader = OsuReader()
 

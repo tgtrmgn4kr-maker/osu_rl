@@ -8,9 +8,9 @@ from gymnasium.spaces import Box, Dict, MultiBinary
 
 from config import DEVICE, PPO_OBS_DIM
 from container.ring_buffer import TorchRingQueue
-from test.action_writer import OsuWriter
-from test.obs_reader import OsuReader
-from test.reset_handler import ResetHandler
+from memory.action_writer import OsuWriter
+from memory.obs_reader import OsuReader
+from memory.reset_handler import ResetHandler
 
 # Which gotten from the osu! reader
 OBS = 17 + 90
@@ -46,7 +46,7 @@ class Osu_Env(gym.Env):
         )
         self.screen_width = 512
         self.screen_height = 384
-        self.queue = TorchRingQueue()
+        self.last_actions = TorchRingQueue()
         self.obs_tensor = torch.zeros((TOTAL_OBS,), dtype=torch.float32, device=DEVICE)
         self.reward = torch.tensor([0], dtype=torch.float32, device=DEVICE)
 
@@ -54,10 +54,10 @@ class Osu_Env(gym.Env):
 
         self.act(action)
 
-        self.queue.enqueue(action)
+        self.last_actions.enqueue(action)
         # The element at index 0 is frame id
         self.obs_tensor[:OBS], self.reward = self.reader.read()
-        self.obs_tensor[OBS:] = self.queue.value
+        self.obs_tensor[OBS:] = self.last_actions.value
 
         return self.obs_tensor, self.reward, self.reader.get_done(), {}
 
@@ -69,7 +69,7 @@ class Osu_Env(gym.Env):
     ) -> tuple[torch.Tensor, dict]:
         super().reset(seed=seed)
         # Clear the tensors
-        self.queue.clear()
+        self.last_actions.clear()
         self.obs_tensor.zero_()
 
         self.reader.reset()
@@ -92,7 +92,7 @@ class Osu_Env(gym.Env):
             time.sleep(1)
 
         self.obs_tensor[:OBS] = self.reader.get_obs()
-        self.obs_tensor[OBS:] = self.queue.value
+        self.obs_tensor[OBS:] = self.last_actions.value
         print("\rReset request executed!", end="", flush=True)
         return self.obs_tensor, {}
 
