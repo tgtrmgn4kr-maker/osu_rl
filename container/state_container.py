@@ -16,6 +16,9 @@ class EpisodeEndReason(IntEnum):
 
 
 class PlayingState(IntEnum):
+    # The player is not currently in gameplay or has failed but still at the gameplay screen.
     NOTPLAYING = 0
+    # The local player is in a break or paused.
     BREAK = 1
+    # The local player is in active gameplay.
     PLAYING = 2

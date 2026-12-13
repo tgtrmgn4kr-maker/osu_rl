@@ -62,7 +62,7 @@ class ResetHandler:
     @property
     def first_episode_start(self) -> bool:
         assert self.current_state is not None
-        print(f"Current null_space: {self.current_state.null_space}")
+        #print(f"Current null_space: {self.current_state.null_space}")
         return self.current_state.null_space == 1
 
     @property
@@ -79,10 +79,10 @@ class ResetHandler:
             == self.current_state.restart_request_id
         )
 
-    def send_reset_request(self) -> None:
+    def send_reset_request(self, is_break: bool) -> None:
         assert self.current_state is not None
         assert self.current_state.restart_request_id <= self.current_state.episode_id
-        assert self.current_state.end_reason != EpisodeEndReason.NONE
+        assert self.current_state.end_reason != EpisodeEndReason.NONE or not is_break
         assert (
             self.current_state.restart_request_id == self.current_state.restart_ack_id
         ), "Invalid Status"

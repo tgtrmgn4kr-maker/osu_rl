@@ -47,7 +47,7 @@ def main():
             stop_event=stop_event,
         )
     except KeyboardInterrupt:
-        print("Keyboard interrupt detected. Exiting...")
+        print("\nKeyboard interrupt detected. Exiting...")
         stop_event.set()
     finally:
         stop_event.set()

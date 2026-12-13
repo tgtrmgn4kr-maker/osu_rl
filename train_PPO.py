@@ -8,6 +8,8 @@ from container.trajectory_container import TrajectoryContainer
 from OsuEnv import Osu_Env
 from policy_synchroniser import PolicySynchroniser, clone_state_dict
 
+count = 0
+
 
 def train_on_policy_agent(
     agent: PPOHybridAgent,
@@ -40,6 +42,9 @@ def model_inference(
     deliberately discard those transition records.  Collecting them for the
     next update would make PPO off-policy once the new weights are installed.
     """
+
+    global count
+
     buffer = TrajectoryContainer(rollout_steps, PPO_OBS_DIM)
     action_tensor = torch.zeros((4,), dtype=torch.float32, device=DEVICE)
     state, _ = env.reset()
@@ -68,11 +73,18 @@ def model_inference(
         action_tensor[2:] = click
         next_state, reward, done, _ = env.step(action_tensor)
 
+        count += 1
+
+        if not count % 10:
+            print(
+                f"Current cursor: ({current_state[0]:.3f}, {current_state[1]:.3f}), predict: ({relative_move[0]:.3f}, {relative_move[1]:.3f})"
+            )
+
         if collecting:
             buffer.store(
                 current_state,
                 click,
-                action_tensor[:2] - current_state[:2], # The true move
+                action_tensor[:2] - current_state[:2],  # The true move
                 log_prob,
                 reward,
                 done,

@@ -144,7 +144,7 @@ class TripleBuffer:
         return frame_id, payload
 
     def close(self):
-
+        self.mv.release()
         self._buffer = None
         self.mm.close()
 

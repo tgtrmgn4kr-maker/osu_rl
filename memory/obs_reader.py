@@ -25,14 +25,12 @@ from .target_tracker import (
     int_to_hitResult,
     int_to_object_type,
 )
-from .triple_buffer import HEADER_SIZE, TripleBuffer
+from .triple_buffer import TripleBuffer
 
 
 class OsuReader:
     def __init__(self) -> None:
-
-        self.obs_offset = HEADER_SIZE
-        self.data_start_offset = ctypes.sizeof(SharedObservation) + self.obs_offset
+        self.data_start_offset = ctypes.sizeof(SharedObservation)
         self.reward_start_offset = (
             self.data_start_offset + ctypes.sizeof(OsuObjectData) * 10
         )
@@ -41,6 +39,13 @@ class OsuReader:
 
         self.data_array = OsuObjectData * 10
         self.reward_array = RewardEvent * 10
+
+
+        _, payload = self.buffer.read_latest()
+
+        self.obs = SharedObservation.from_buffer(payload)
+        self.data = self.data_array.from_buffer(payload, self.data_start_offset)
+        self.rewards = self.reward_array.from_buffer(payload, self.reward_start_offset)
 
         self.target_tracker = TargetTracker()
 
@@ -58,6 +63,11 @@ class OsuReader:
     def is_playing(self) -> bool:
         assert self.obs is not None
         return self.obs.PlayingState == PlayingState.PLAYING
+
+    @property
+    def is_break(self) -> bool:
+        assert self.obs is not None
+        return self.obs.PlayingState == PlayingState.BREAK
 
     @property
     def is_truncated(self) -> bool:
@@ -121,7 +131,7 @@ class OsuReader:
 
         self.last_frame_id = frame_id
 
-        self.obs = SharedObservation.from_buffer(payload, self.obs_offset)
+        self.obs = SharedObservation.from_buffer(payload)
         self.data = self.data_array.from_buffer(payload, self.data_start_offset)
         self.rewards = self.reward_array.from_buffer(payload, self.reward_start_offset)
 
@@ -207,12 +217,10 @@ class OsuReader:
         return result_tensor
 
     def close(self):
-        del self.obs
-        del self.data
-        del self.rewards
-        if self.shmem is not None:
-            self.shmem.close()
-            self.shmem = None
+        self.obs = None
+        self.data = None
+        self.rewards = None
+        self.buffer.close()
 
     def try_read(self):
         assert self.obs

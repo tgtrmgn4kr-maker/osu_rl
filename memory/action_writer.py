@@ -36,6 +36,4 @@ class OsuWriter:
         self.triple_buffer.publish(bytes(self.action), 1)
 
     def close(self):
-        if self.shmem is not None:
-            self.shmem.close()
-            self.shmem = None
+        self.triple_buffer.close()

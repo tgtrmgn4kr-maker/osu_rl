@@ -81,7 +81,8 @@ class Osu_Env(gym.Env):
                 print("\rWaiting for the first episode to start...", end="", flush=True)
                 time.sleep(1)
         else:
-            self.reset_handler.send_reset_request()
+            time.sleep(1)
+            self.reset_handler.send_reset_request(self.reader.is_break)
 
         while self.reset_handler.resetting:
             print("\rWaiting for the reset executed...", end="", flush=True)
@@ -93,7 +94,7 @@ class Osu_Env(gym.Env):
 
         self.obs_tensor[:OBS] = self.reader.get_obs()
         self.obs_tensor[OBS:] = self.last_actions.value
-        print("\rReset request executed!", end="", flush=True)
+        print("\rReset request executed!\n", end="", flush=True)
         return self.obs_tensor, {}
 
     def close(self) -> None:
